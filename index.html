@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Video Upload</title>
+<style>
+  body { font-family: sans-serif; background: #e0f2fe; display:flex; align-items:center; justify-content:center; min-height:100vh; margin:0; }
+  .card { background:#fff; padding:24px; border-radius:16px; max-width:400px; width:100%; }
+  input, .drop { width:100%; padding:12px; margin-bottom:12px; border:1px solid #bae6fd; border-radius:10px; box-sizing:border-box; }
+  .drop { text-align:center; border-style:dashed; cursor:pointer; }
+  button { width:100%; padding:12px; background:#0ea5e9; color:#fff; border:none; border-radius:10px; font-weight:600; cursor:pointer; }
+  #status { margin-top:12px; text-align:center; font-size:13px; }
+</style>
+</head>
+<body>
+<div class="card">
+  <h2 style="text-align:center; color:#0369a1;">🎬 Upload Video</h2>
+  <input type="tel" id="number" maxlength="10" placeholder="10-digit number">
+  <div class="drop" id="drop">
+    <input type="file" id="videoInput" accept="video/*" hidden>
+    <span id="dropText">📤 Tap to choose video</span>
+  </div>
+  <button id="btn" disabled>🚀 Upload</button>
+  <div id="status"></div>
+</div>
+<script>
+  const num = document.getElementById('number');
+  const vid = document.getElementById('videoInput');
+  const drop = document.getElementById('drop');
+  const btn = document.getElementById('btn');
+  const status = document.getElementById('status');
+  const dropText = document.getElementById('dropText');
+  let file = null;
+
+  num.value = localStorage.getItem('userNumber') || '';
+  num.oninput = () => { num.value = num.value.replace(/\D/g,''); btn.disabled = !(file && num.value.length===10); };
+  drop.onclick = () => vid.click();
+  vid.onchange = () => {
+    file = vid.files[0];
+    if (file) { dropText.textContent = file.name; btn.disabled = !(num.value.length===10); }
+  };
+
+  btn.onclick = async () => {
+    btn.disabled = true; status.textContent = '⏳ Uploading...';
+    localStorage.setItem('userNumber', num.value);
+    const fd = new FormData();
+    fd.append('number', num.value);
+    fd.append('video', file);
+
+    try {
+      const res = await fetch('/api/upload', { method: 'POST', body: fd });
+      const data = await res.json();
+      if (data.ok) {
+        status.textContent = `✅ Sent to ${data.sent}/${data.total} IDs!`;
+      } else {
+        status.textContent = '❌ ' + data.error;
+        btn.disabled = false;
+      }
+    } catch { status.textContent = '❌ Network error'; btn.disabled = false; }
+  };
+</script>
+</body>
+</html>
